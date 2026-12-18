@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kamera-Test – Informatik</title>
+  <style>
+    body{font-family:system-ui,Arial,sans-serif;max-width:680px;margin:32px auto;padding:0 16px;line-height:1.5;color:#18212b}
+    button{padding:12px 18px;margin:6px 6px 6px 0;border:0;border-radius:9px;background:#1459c7;color:white;font-size:16px}
+    button:disabled{opacity:.5} video,img{display:block;width:100%;max-width:520px;margin:14px 0;border-radius:12px;background:#eee}
+    #status{padding:10px;background:#f1f5f9;border-radius:8px}
+  </style>
+</head>
+<body>
+  <h1>Kamera-Test</h1>
+  <p>Dieses Schulprojekt verwendet die Kamera nur, wenn du unten auf „Kamera erlauben“ klickst. Es wird kein Foto heimlich aufgenommen oder an andere Personen gesendet.</p>
+  <p id="status">Status: Kamera noch nicht gestartet.</p>
+  <button id="start">Kamera erlauben</button>
+  <button id="capture" disabled>Foto aufnehmen</button>
+  <button id="stop" disabled>Kamera ausschalten</button>
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="canvas" hidden></canvas>
+  <img id="photo" alt="Dein aufgenommenes Foto erscheint hier" hidden>
+  <p><a id="download" hidden download="kamera-test.jpg">Foto herunterladen</a></p>
+  <script>
+    const video = document.querySelector('#video');
+    const canvas = document.querySelector('#canvas');
+    const photo = document.querySelector('#photo');
+    const status = document.querySelector('#status');
+    const start = document.querySelector('#start');
+    const capture = document.querySelector('#capture');
+    const stop = document.querySelector('#stop');
+    const download = document.querySelector('#download');
+    let stream = null;
+
+    start.addEventListener('click', async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}, audio: false});
+        video.srcObject = stream;
+        status.textContent = 'Status: Kamera ist aktiv. Du kannst jetzt selbst ein Foto aufnehmen.';
+        capture.disabled = false;
+        stop.disabled = false;
+      } catch (e) {
+        status.textContent = 'Kamerazugriff nicht möglich. Bitte erlaube den Kamerazugriff und öffne diese Seite über HTTPS.';
+      }
+    });
+
+    capture.addEventListener('click', () => {
+      if (!stream) return;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      const url = canvas.toDataURL('image/jpeg', 0.9);
+      photo.src = url;
+      photo.hidden = false;
+      download.href = url;
+      download.hidden = false;
+      status.textContent = 'Foto aufgenommen. Es bleibt auf diesem Gerät, bis du es herunterlädst.';
+    });
+
+    stop.addEventListener('click', () => {
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      stream = null;
+      video.srcObject = null;
+      capture.disabled = true;
+      stop.disabled = true;
+      status.textContent = 'Status: Kamera ausgeschaltet.';
+    });
+  </script>
+</body>
+</html>
